@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minerva Notion Ops — AX 운영 콘솔</title>
+  <style>
+    :root {
+      --bg: #f8f9fb;
+      --surface: #ffffff;
+      --surface-subtle: #f3f4f6;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --ink: #111827;
+      --ink-secondary: #4b5563;
+      --ink-muted: #6b7280;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --warn-ink: #92400e;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-ink: #065f46;
+      --err-bg: #fef2f2;
+      --err-ink: #b91c1c;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding-bottom: 88px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Nav */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #111827;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+    .step-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      font-weight: 500;
+    }
+    .step-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .step-item.done {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+    .step-sep { color: var(--border-strong); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+    }
+    .status-dot.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    /* Page Container */
+    .container {
+      max-width: 1380px;
+      margin: 20px auto 0;
+      padding: 0 24px;
+    }
+
+    /* One-stop Launcher Panel */
+    .launcher {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .field select,
+    .field input {
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 11px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    .field select:focus,
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .launcher-divider {
+      width: 1px;
+      height: 36px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* Custom Webview-Safe Dropdown (avoids broken native OS <select> popups in embedded webviews) */
+    .cselect {
+      position: relative;
+      width: 100%;
+    }
+    .cselect-btn {
+      width: 100%;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 30px 0 11px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink);
+      background: var(--surface);
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      position: relative;
+    }
+    .cselect-btn:hover { border-color: var(--border-strong); }
+    .cselect-btn::after {
+      content: "▾";
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      font-size: 12px;
+      pointer-events: none;
+    }
+    .cselect-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      min-width: 230px;
+      max-height: 260px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(17, 24, 39, 0.12);
+      padding: 4px;
+      z-index: 60;
+      display: none;
+    }
+    .cselect.open .cselect-menu { display: block; }
+    .cselect-opt {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cselect-opt:hover { background: var(--surface-subtle); }
+    .cselect-opt.selected { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .cselect-opt-sub { font-size: 11.5px; color: var(--ink-muted); flex-shrink: 0; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-card.warn { border-color: var(--warn-border); background: #fffdf6; }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .kpi-card.warn .kpi-value { color: var(--warn-ink); }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    /* Two-column Review Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+    .col-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s ease;
+    }
+    .card:hover { border-color: var(--border-strong); }
+    .card.guest { border-color: var(--warn-border); background: #fffdf5; }
+    .card.quarantined { border-color: var(--warn-border); background: var(--warn-bg); }
+    .card.empty-member { opacity: 0.72; }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .member-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .member-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.roster { background: var(--surface-subtle); color: var(--ink-secondary); }
+    .badge.guest { background: #fef3c7; color: var(--warn-ink); }
+    .badge.empty { background: #f9fafb; color: #9ca3af; border: 1px solid var(--border); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
+
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.55;
+      resize: vertical;
+      color: var(--ink);
+      background: #fafafa;
+    }
+    textarea.topic-input { color: #52525b; }
+    textarea.quote-preview { background: #f3f4f6; border-color: #e5e7eb; }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .thumbs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .thumbs a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px 8px 3px 4px;
+      text-decoration: none;
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      background: var(--surface);
+    }
+    .thumbs a:hover { border-color: var(--accent); color: var(--accent); }
+    .thumbs img {
+      width: 28px;
+      height: 28px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+    }
+
+    .quote-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .quote-row input[type="checkbox"] {
+      margin-top: 5px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .quote-body { flex: 1; }
+    .quote-meta {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 6px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .quarantine-banner {
+      margin: 18px 0 10px;
+      padding: 10px 13px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      height: 36px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-subtle); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn.dark {
+      background: #111827;
+      border-color: #111827;
+      color: #fff;
+    }
+    .btn.dark:hover:not(:disabled) { background: #1f2937; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Sticky Bottom Publish Bar */
+    .publish-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      z-index: 40;
+    }
+    .publish-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .publish-inner input[type="text"] {
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 11px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .publish-inner input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .chk-label {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    #status-msg {
+      margin-left: auto;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      display: none;
+    }
+    #status-msg.show { display: inline-block; }
+    #status-msg.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    #status-msg.err { background: var(--err-bg); color: var(--err-ink); }
+    #status-msg.info { background: var(--accent-soft); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <div class="brand-title">Minerva Notion Ops</div>
+          <div class="brand-sub" id="page-sub">독서토론 아카이브 AX 운영 콘솔</div>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <span class="step-item done" id="step-1">1. 폴더 스캔 · 추출</span>
+        <span class="step-sep">›</span>
+        <span class="step-item active" id="step-2">2. 30초 검수</span>
+        <span class="step-sep">›</span>
+        <span class="step-item" id="step-3">3. Notion 발행</span>
+      </div>
+
+      <div class="topbar-right" id="env-status"></div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Step 1: Non-developer One-Stop Launcher -->
+    <section class="launcher">
+      <div class="field" style="min-width: 225px;">
+        <label>새 도서 폴더 선택</label>
+        <div class="cselect" id="folder-cselect">
+          <button type="button" class="cselect-btn" id="folder-cselect-btn">폴더 로딩 중...</button>
+          <div class="cselect-menu" id="folder-cselect-menu"></div>
+        </div>
+      </div>
+      <div class="field" style="min-width: 175px;">
+        <label for="book-title-input">도서명</label>
+        <input type="text" id="book-title-input" placeholder="예: 월든" />
+      </div>
+      <div class="field" style="min-width: 165px;">
+        <label>추출 모드</label>
+        <div class="cselect" id="mode-cselect">
+          <button type="button" class="cselect-btn" id="mode-cselect-btn">v2_guardrail (권장)</button>
+          <div class="cselect-menu" id="mode-cselect-menu">
+            <button type="button" class="cselect-opt selected" data-value="v2_guardrail"><span>v2_guardrail (권장)</span></button>
+            <button type="button" class="cselect-opt" data-value="v1_baseline"><span>v1_baseline (비교용)</span></button>
+          </div>
+        </div>
+      </div>
+      <button class="btn" id="btn-refresh-folders" title="새로 추가한 도서 폴더 다시 스캔">새로고침</button>
+      <button class="btn dark" id="btn-extract">AI 추출 시작</button>
+
+      <div class="launcher-divider"></div>
+
+      <div class="field" style="flex: 1; min-width: 240px;">
+        <label>검수할 실행 기록 불러오기</label>
+        <div class="cselect" id="run-cselect">
+          <button type="button" class="cselect-btn" id="run-cselect-btn">실행 기록 로딩 중...</button>
+          <div class="cselect-menu" id="run-cselect-menu"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Strip -->
+    <section class="kpi-grid" id="kpi-grid"></section>
+
+    <!-- Step 2: 30-Second Human-in-the-Loop Review Workspace -->
+    <main class="workspace">
+      <section>
+        <div class="col-header">
+          <span class="col-title" id="member-col-title">1. 인원별 토글 & 회색 토론 주제</span>
+          <div class="tabs" id="member-filter-tabs">
+            <button class="tab-btn active" data-filter="all">전체</button>
+            <button class="tab-btn" data-filter="submitted">제출자만</button>
+            <button class="tab-btn" data-filter="empty">빈 토글</button>
+          </div>
+        </div>
+        <div id="members-list"></div>
+      </section>
+
+      <section>
+        <div class="col-header">
+          <span class="col-title">2. 인용된 문구 검수 (Notion 회색 배경)</span>
+          <span class="brand-sub" id="quote-summary"></span>
+        </div>
+        <div id="approved-quotes"></div>
+
+        <div class="quarantine-banner" id="quarantine-header" style="display:none;">
+          <span>가드레일 자동 격리 항목 (외부 인용 · 소제목 · 단문)</span>
+          <span style="font-weight:500;">필요 시 체크해 1클릭 복구</span>
+        </div>
+        <div id="quarantined-quotes"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Step 3: Sticky Publish Bar -->
+  <div class="publish-bar">
+    <div class="publish-inner">
+      <input type="text" id="notion-page-input" placeholder="Notion 페이지 URL 또는 ID" style="width: 320px;" />
+      <input type="text" id="toggle-title-input" placeholder="하위 토글명 (선택: 예) 2차 토론" style="width: 205px;" />
+      <label class="chk-label">
+        <input type="checkbox" id="upload-images-chk" checked /> 이미지 자동 업로드
+      </label>
+      <button class="btn" id="btn-save">변경 저장</button>
+      <button class="btn" id="btn-dryrun">Dry-Run 검증</button>
+      <button class="btn primary" id="btn-publish">노션에 반영</button>
+      <span id="status-msg"></span>
+    </div>
+  </div>
+
+  <script>
+    let metaState = null;
+    let runState = null;
+    let currentRunId = null;
+    let selectedFolderName = '';
+    let selectedMode = 'v2_guardrail';
+    let memberFilter = 'all';
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function setStatus(msg, tone = 'ok') {
+      const el = document.getElementById('status-msg');
+      el.textContent = msg;
+      el.className = `show ${tone}`;
+    }
+
+    function closeAllDropdowns(exceptId = null) {
+      document.querySelectorAll('.cselect.open').forEach(el => {
+        if (el.id !== exceptId) el.classList.remove('open');
+      });
+    }
+
+    function bindDropdownToggle(wrapperId) {
+      const wrap = document.getElementById(wrapperId);
+      const btn = wrap.querySelector('.cselect-btn');
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const willOpen = !wrap.classList.contains('open');
+        closeAllDropdowns(wrapperId);
+        wrap.classList.toggle('open', willOpen);
+      };
+    }
+
+    document.addEventListener('click', () => closeAllDropdowns());
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllDropdowns(); });
+
+    bindDropdownToggle('folder-cselect');
+    bindDropdownToggle('mode-cselect');
+    bindDropdownToggle('run-cselect');
+
+    document.querySelectorAll('#mode-cselect-menu .cselect-opt').forEach(opt => {
+      opt.onclick = (e) => {
+        e.stopPropagation();
+        selectedMode = opt.dataset.value;
+        document.getElementById('mode-cselect-btn').textContent = opt.textContent.trim();
+        document.querySelectorAll('#mode-cselect-menu .cselect-opt').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        closeAllDropdowns();
+      };
+    });
+
+    function selectFolder(folderName, imgCount) {
+      selectedFolderName = folderName;
+      document.getElementById('folder-cselect-btn').textContent = `${folderName} (${imgCount}장)`;
+      document.getElementById('book-title-input').value = folderName;
+      document.querySelectorAll('#folder-cselect-menu .cselect-opt').forEach(o => {
+        o.classList.toggle('selected', o.dataset.value === folderName);
+      });
+      closeAllDropdowns();
+    }
+
+    function renderFolderDropdown(folders) {
+      const btn = document.getElementById('folder-cselect-btn');
+      const menu = document.getElementById('folder-cselect-menu');
+      menu.innerHTML = '';
+      if (!folders.length) {
+        selectedFolderName = '';
+        btn.textContent = '설정된 도서 폴더 없음';
+        document.getElementById('btn-extract').disabled = true;
+        return;
+      }
+      document.getElementById('btn-extract').disabled = false;
+      const keepExisting = folders.find(f => f.name === selectedFolderName);
+      const initial = keepExisting || folders[0];
+      selectedFolderName = initial.name;
+      btn.textContent = `${initial.name} (${initial.image_count}장)`;
+      if (!document.getElementById('book-title-input').value) {
+        document.getElementById('book-title-input').value = initial.name;
+      }
+      folders.forEach(f => {
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'cselect-opt' + (f.name === selectedFolderName ? ' selected' : '');
+        opt.dataset.value = f.name;
+        opt.innerHTML = `<span>${escapeHtml(f.name)}</span><span class="cselect-opt-sub">${f.image_count}장</span>`;
+        opt.onclick = (e) => {
+          e.stopPropagation();
+          selectFolder(f.name, f.image_count);
+        };
+        menu.appendChild(opt);
+      });
+    }
+
+    function renderRunDropdown(runs, activeRunId) {
+      const btn = document.getElementById('run-cselect-btn');
+      const menu = document.getElementById('run-cselect-menu');
+      menu.innerHTML = '';
+      runs.forEach(r => {
+        const label = `${r.book_title} · ${r.mode}`;
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'cselect-opt' + (r.run_id === activeRunId ? ' selected' : '');
+        opt.dataset.value = r.run_id;
+        opt.innerHTML = `<span>${escapeHtml(label)}</span><span class="cselect-opt-sub">${escapeHtml(r.run_id)}</span>`;
+        opt.onclick = (e) => {
+          e.stopPropagation();
+          btn.textContent = label;
+          menu.querySelectorAll('.cselect-opt').forEach(o => o.classList.remove('selected'));
+          opt.classList.add('selected');
+          closeAllDropdowns();
+          loadRun(r.run_id);
+        };
+        if (r.run_id === activeRunId) btn.textContent = label;
+        menu.appendChild(opt);
+      });
+    }
+
+    async function loadMeta(preferredRunId = null) {
+      if (window.location.protocol === 'file:') {
+        setStatus('HTML 파일을 직접 열지 말고 run_minerva_ops.bat 또는 http://127.0.0.1:8000 으로 접속해 주세요.', 'err');
+        return;
+      }
+      const res = await fetch('/api/meta');
+      metaState = await res.json();
+
+      const envBox = document.getElementById('env-status');
+      envBox.innerHTML = [
+        `<span class="status-dot ok"><span class="dot"></span>실명 가명처리 활성</span>`,
+        `<span class="status-dot ${metaState.has_gemini_key ? 'ok' : ''}"><span class="dot"></span>Gemini ${metaState.has_gemini_key ? '연결됨' : '키 미설정'}</span>`,
+        `<span class="status-dot ${metaState.has_notion_token ? 'ok' : ''}"><span class="dot"></span>Notion ${metaState.has_notion_token ? '연결됨' : '토큰 미설정'}</span>`,
+      ].join('');
+
+      renderFolderDropdown(metaState.folders || []);
+
+      const targetId = preferredRunId || metaState.default_run_id;
+      renderRunDropdown(metaState.runs || [], targetId);
+      if (targetId) {
+        await loadRun(targetId);
+      }
+    }
+
+    async function loadRun(runId) {
+      currentRunId = runId;
+      const url = runId ? `/api/run?run_id=${encodeURIComponent(runId)}` : '/api/run';
+      const res = await fetch(url);
+      if (!res.ok) {
+        setStatus('실행 기록을 불러오지 못했습니다.', 'err');
+        return;
+      }
+      runState = await res.json();
+      render();
+    }
+
+    function render() {
+      const m = runState.metrics;
+      const isDemo = currentRunId === 'demo_sample';
+      document.getElementById('page-sub').textContent =
+        `《${runState.book_title}》 · ${runState.mode} · ${isDemo ? '비식별 데모 모드' : runState.run_id}`;
+
+      const guestNote = (m.guest_members && m.guest_members.length)
+        ? `신규/게스트 ${m.guest_members.length}명 감지`
+        : '고정 명단 일치';
+
+      const kpiGrid = document.getElementById('kpi-grid');
+      kpiGrid.innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">제출 현황</div>
+          <div class="kpi-value">${m.total_images}장 · ${m.submitted_members}/${runState.submissions.length}명</div>
+          <div class="kpi-sub">${escapeHtml(guestNote)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">승인 인용 문구</div>
+          <div class="kpi-value">${m.approved_quote_count}건</div>
+          <div class="kpi-sub">중복 · 부분 인용 자동 병합 ${m.merged_duplicate_count}건</div>
+        </div>
+        <div class="kpi-card warn">
+          <div class="kpi-label">가드레일 자동 격리</div>
+          <div class="kpi-value">${m.quarantined_quote_count}건</div>
+          <div class="kpi-sub">외부 작품 · 독후감 소제목 · 단문 차단</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">추출 속도 · 추정 비용</div>
+          <div class="kpi-value">${m.extraction_seconds}s · $${Number(m.estimated_cost_usd || 0).toFixed(4)}</div>
+          <div class="kpi-sub">${escapeHtml(m.model_name)} · 프롬프트 가명처리</div>
+        </div>
+      `;
+
+      document.getElementById('notion-page-input').value = runState.target_page_id || '';
+      document.getElementById('toggle-title-input').value = runState.target_toggle_title || '';
+
+      renderMembers();
+      renderQuotes();
+    }
+
+    function renderMembers() {
+      const container = document.getElementById('members-list');
+      container.innerHTML = '';
+      const total = runState.submissions.length;
+      const submitted = runState.submissions.filter(s => s.images.length > 0).length;
+      document.getElementById('member-col-title').textContent =
+        `1. 인원별 토글 & 회색 토론 주제 (${submitted}/${total}명 제출)`;
+
+      runState.submissions.forEach((sub, idx) => {
+        const hasImages = sub.images.length > 0;
+        if (memberFilter === 'submitted' && !hasImages) return;
+        if (memberFilter === 'empty' && hasImages) return;
+
+        const card = document.createElement('div');
+        card.className = 'card'
+          + (sub.is_roster_member ? '' : ' guest')
+          + (!hasImages ? ' empty-member' : '');
+
+        const safeMember = escapeHtml(sub.member_name);
+        const badgeHtml = sub.is_roster_member
+          ? `<span class="badge roster">고정 #${idx + 1}</span>`
+          : `<span class="badge guest">신규/게스트 감지</span>`;
+
+        const imgBadge = hasImages
+          ? `<span class="badge accent">이미지 ${sub.images.length}장</span>`
+          : `<span class="badge empty">빈 토글</span>`;
+
+        const thumbsHtml = sub.images.map(img => {
+          const url = `/api/image?member=${encodeURIComponent(sub.member_name)}&filename=${encodeURIComponent(img.filename)}&run_id=${encodeURIComponent(currentRunId || '')}`;
+          const safeFile = escapeHtml(img.filename);
+          if (currentRunId === 'demo_sample') {
+            return `<span class="badge roster">${safeFile}</span>`;
+          }
+          return `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${safeFile}" />${safeFile}</a>`;
+        }).join('');
+
+        const topicsText = escapeHtml((sub.discussion_topics || []).join('\n'));
+        const notesHtml = sub.extraction_notes
+          ? `<div class="brand-sub" style="margin-top:6px;">추출 메모: ${escapeHtml(sub.extraction_notes)}</div>` : '';
+
+        card.innerHTML = `
+          <div class="card-head">
+            <div class="member-left">
+              <input type="checkbox" class="member-include" data-member="${safeMember}" ${sub.include_in_publish ? 'checked' : ''} />
+              <span class="member-name">${safeMember}</span>
+              ${badgeHtml}
+              ${imgBadge}
+            </div>
+          </div>
+          <textarea rows="${Math.max(1, (sub.discussion_topics || []).length)}" class="member-topics topic-input" data-member="${safeMember}" placeholder="토론 주제 없음 (1줄당 회색 글머리기호 1개)">${topicsText}</textarea>
+          ${thumbsHtml ? `<div class="thumbs">${thumbsHtml}</div>` : ''}
+          ${notesHtml}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderQuotes() {
+      const approvedBox = document.getElementById('approved-quotes');
+      const quarantinedBox = document.getElementById('quarantined-quotes');
+      approvedBox.innerHTML = '';
+      quarantinedBox.innerHTML = '';
+
+      const approved = runState.quotes.filter(q => q.status === 'approved');
+      const quarantined = runState.quotes.filter(q => q.status === 'quarantined');
+      document.getElementById('quote-summary').textContent = `승인 ${approved.length}건 · 격리 ${quarantined.length}건`;
+      document.getElementById('quarantine-header').style.display = quarantined.length ? 'flex' : 'none';
+
+      const buildCard = (q, isQuarantined) => {
+        const card = document.createElement('div');
+        card.className = 'card' + (isQuarantined ? ' quarantined' : '');
+        const safeId = escapeHtml(q.id);
+        const safeText = escapeHtml(q.text);
+        const safeMembers = escapeHtml((q.members || []).join(', '));
+        const safeReason = escapeHtml(q.quarantine_reason || q.source_type);
+        const mergedHtml = (q.merged_variants && q.merged_variants.length)
+          ? `<span class="badge accent">중복 병합 ${q.merged_variants.length}건</span>` : '';
+        const reasonHtml = isQuarantined
+          ? `<span class="badge guest">${safeReason}</span>`
+          : `<span class="badge ok">신뢰도 ${(q.confidence * 100).toFixed(0)}%</span>`;
+
+        card.innerHTML = `
+          <div class="quote-row">
+            <input type="checkbox" class="quote-select" data-id="${safeId}" ${q.selected ? 'checked' : ''} />
+            <div class="quote-body">
+              <textarea rows="2" class="quote-text ${isQuarantined ? '' : 'quote-preview'}" data-id="${safeId}">${safeText}</textarea>
+              <div class="quote-meta">
+                <span>출처 제출자: ${safeMembers}</span>
+                ${reasonHtml}
+                ${mergedHtml}
+              </div>
+            </div>
+          </div>
+        `;
+        return card;
+      };
+
+      approved.forEach(q => approvedBox.appendChild(buildCard(q, false)));
+      quarantined.forEach(q => quarantinedBox.appendChild(buildCard(q, true)));
+    }
+
+    function collectPayload() {
+      const members = runState.submissions.map(sub => {
+        const el = document.querySelector(`.member-topics[data-member="${CSS.escape(sub.member_name)}"]`);
+        const chk = document.querySelector(`.member-include[data-member="${CSS.escape(sub.member_name)}"]`);
+        if (!el) {
+          return {
+            member_name: sub.member_name,
+            include_in_publish: sub.include_in_publish,
+            discussion_topics: sub.discussion_topics || [],
+          };
+        }
+        return {
+          member_name: sub.member_name,
+          include_in_publish: chk ? chk.checked : true,
+          discussion_topics: el.value.split('\n').map(s => s.trim()).filter(Boolean),
+        };
+      });
+      const quotes = Array.from(document.querySelectorAll('.quote-text')).map(el => {
+        const id = el.dataset.id;
+        const chk = document.querySelector(`.quote-select[data-id="${CSS.escape(id)}"]`);
+        return {
+          id,
+          text: el.value.trim(),
+          selected: chk ? chk.checked : false,
+        };
+      });
+      return {
+        run_id: currentRunId,
+        target_page_id: document.getElementById('notion-page-input').value.trim(),
+        target_toggle_title: document.getElementById('toggle-title-input').value.trim(),
+        members,
+        quotes,
+      };
+    }
+
+    async function saveChanges() {
+      const res = await fetch('/api/run/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(collectPayload()),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || '저장 실패');
+      setStatus(data.status === 'demo_readonly' ? '비식별 데모 모드는 읽기 전용입니다 (Dry-Run 가능)' : '검수 변경사항 저장 완료', 'ok');
+    }
+
+    async function runExtract() {
+      const folderName = selectedFolderName;
+      const bookTitle = document.getElementById('book-title-input').value.trim() || folderName;
+      const mode = selectedMode;
+      if (!folderName) {
+        setStatus('추출할 도서 폴더를 선택해 주세요.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btn-extract');
+      btn.disabled = true;
+      btn.textContent = '추출 중...';
+      setStatus(`《${bookTitle}》 Gemini Vision 추출 중 (약 40~60초 소요)...`, 'info');
+      try {
+        const res = await fetch('/api/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folder_name: folderName, book_title: bookTitle, mode, use_cache: true }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || '추출 실패');
+        await loadMeta(data.run_id);
+        setStatus(`《${data.book_title}》 추출 완료 (${data.metrics.extraction_seconds}s · 격리 ${data.metrics.quarantined_quote_count}건)`, 'ok');
+      } catch (e) {
+        setStatus(`추출 오류: ${e.message}`, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI 추출 시작';
+      }
+    }
+
+    async function runPublish(dryRun) {
+      const pageUrl = document.getElementById('notion-page-input').value.trim();
+      if (!pageUrl) {
+        setStatus('Notion 페이지 URL 또는 ID를 입력해 주세요.', 'err');
+        return;
+      }
+      if (currentRunId !== 'demo_sample') {
+        await saveChanges();
+      }
+      setStatus(dryRun ? 'Dry-Run 검증 중...' : 'Notion API 발행 중 (이미지 업로드 포함)...', 'info');
+      const res = await fetch('/api/run/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          run_id: currentRunId,
+          page_id_or_url: pageUrl,
+          target_toggle_title: document.getElementById('toggle-title-input').value.trim() || null,
+          upload_images: document.getElementById('upload-images-chk').checked,
+          dry_run: dryRun,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus(`오류: ${data.detail}`, 'err');
+        return;
+      }
+      if (dryRun) {
+        setStatus(`[Dry-Run 통과] 토글 ${data.planned_members.length}명 · 이미지 ${data.uploaded_images}장 · 인용구 ${data.quote_count}건 (총 ${data.total_blocks_appended}블록 예정)`, 'ok');
+      } else {
+        document.getElementById('step-2').className = 'step-item done';
+        document.getElementById('step-3').className = 'step-item done';
+        setStatus(`[발행 완료 ${data.elapsed_seconds}s] 추가 ${data.planned_members.length}명 (기존 스킵 ${data.skipped_existing_members.length}명) · 이미지 ${data.uploaded_images}장 · 인용구 ${data.quote_count}건`, 'ok');
+      }
+    }
+
+    document.getElementById('btn-refresh-folders').onclick = async () => {
+      await loadMeta(currentRunId);
+      setStatus(`도서 폴더 목록 새로고침 완료 (${(metaState.folders || []).length}개)`, 'ok');
+    };
+    document.getElementById('btn-extract').onclick = () => runExtract();
+    document.getElementById('btn-save').onclick = () => saveChanges().catch(e => setStatus(e.message, 'err'));
+    document.getElementById('btn-dryrun').onclick = () => runPublish(true).catch(e => setStatus(e.message, 'err'));
+    document.getElementById('btn-publish').onclick = () => runPublish(false).catch(e => setStatus(e.message, 'err'));
+
+    document.querySelectorAll('#member-filter-tabs .tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#member-filter-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        memberFilter = btn.dataset.filter;
+        renderMembers();
+      };
+    });
+
+    loadMeta();
+  </script>
+</body>
+</html>
