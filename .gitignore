@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+.pytest_cache/
+
+# Secrets, private member roster, local runs, and real club evaluation data
+.env
+members.yaml
+runs/
+!runs/.gitkeep
+eval/ground_truth/*.json
+!eval/ground_truth/sample_book.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
