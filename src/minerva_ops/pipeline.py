@@ -13,6 +13,11 @@ from minerva_ops.extractor import GeminiVisionExtractor, estimate_cost_usd
 from minerva_ops.models import ExtractionMode, RunMetrics, RunState
 from minerva_ops.postprocess import GuardrailConfig, postprocess_submissions
 from minerva_ops.scanner import scan_book_folder
+from minerva_ops.semantic_dedup import (
+    DEFAULT_SEMANTIC_THRESHOLD,
+    GeminiEmbeddingProvider,
+    merge_semantic_duplicates,
+)
 
 
 def make_run_id(book_title: str, mode: ExtractionMode) -> str:
@@ -44,8 +49,9 @@ def run_extract_pipeline(
     target_page_id: Optional[str] = None,
     target_toggle_title: Optional[str] = None,
     guardrail_cfg: GuardrailConfig = GuardrailConfig(),
+    semantic_dedup: bool = True,
 ) -> TupleRunOutput:
-    """Execute Stage 1 (scan) -> Stage 2 (Vision extract) -> Stage 2B (guardrail & dedup)."""
+    """Execute Stage 1 (scan) -> Stage 2 (Vision extract) -> Stage 2B (guardrail & hybrid dedup)."""
     roster = load_member_roster(settings.members_file)
     scan = scan_book_folder(folder_path, roster)
 
@@ -89,6 +95,19 @@ def run_extract_pipeline(
         cfg=guardrail_cfg,
     )
 
+    semantic_merged = 0
+    if semantic_dedup and mode == "v2_guardrail" and settings.gemini_api_key:
+        emb_provider = GeminiEmbeddingProvider(
+            api_key=settings.gemini_api_key,
+            model_name=settings.gemini_embedding_model,
+            cache_dir=settings.runs_dir / "cache",
+        )
+        quotes, semantic_merged = merge_semantic_duplicates(
+            quotes,
+            provider=emb_provider,
+            threshold=settings.semantic_dedup_threshold,
+        )
+
     approved_count = sum(1 for q in quotes if q.status == "approved")
     quarantined_count = sum(1 for q in quotes if q.status == "quarantined")
     raw_quote_count = sum(len(s.raw_quotes) for s in scan.submissions)
@@ -106,7 +125,8 @@ def run_extract_pipeline(
         raw_quote_count=raw_quote_count,
         approved_quote_count=approved_count,
         quarantined_quote_count=quarantined_count,
-        merged_duplicate_count=merged_count,
+        merged_duplicate_count=merged_count + semantic_merged,
+        semantic_merged_count=semantic_merged,
     )
 
     state = RunState(
@@ -133,8 +153,11 @@ def replay_postprocess(
     run_path: Path,
     mode: Optional[ExtractionMode] = None,
     guardrail_cfg: GuardrailConfig = GuardrailConfig(),
+    semantic_dedup: bool = False,
+    settings: Optional[Settings] = None,
+    semantic_threshold: Optional[float] = None,
 ) -> RunState:
-    """Offline replay: re-run deterministic guardrails & dedup on a saved RunState with 0 API calls."""
+    """Replay guardrails & lexical/semantic dedup on a saved RunState without Vision re-calls."""
     state = load_run_state(run_path)
     effective_mode = mode or state.mode
     quotes, merged_count = postprocess_submissions(
@@ -142,11 +165,36 @@ def replay_postprocess(
         mode=effective_mode,
         cfg=guardrail_cfg,
     )
+
+    semantic_merged = 0
+    if semantic_dedup and effective_mode == "v2_guardrail":
+        cfg = settings
+        if cfg is None:
+            from minerva_ops.config import get_settings
+
+            cfg = get_settings()
+        emb_provider = GeminiEmbeddingProvider(
+            api_key=cfg.gemini_api_key,
+            model_name=cfg.gemini_embedding_model,
+            cache_dir=cfg.runs_dir / "cache",
+        )
+        threshold = (
+            semantic_threshold
+            if semantic_threshold is not None
+            else getattr(cfg, "semantic_dedup_threshold", DEFAULT_SEMANTIC_THRESHOLD)
+        )
+        quotes, semantic_merged = merge_semantic_duplicates(
+            quotes,
+            provider=emb_provider,
+            threshold=threshold,
+        )
+
     state.mode = effective_mode
     state.quotes = quotes
     state.metrics.mode = effective_mode
     state.metrics.approved_quote_count = sum(1 for q in quotes if q.status == "approved")
     state.metrics.quarantined_quote_count = sum(1 for q in quotes if q.status == "quarantined")
-    state.metrics.merged_duplicate_count = merged_count
+    state.metrics.merged_duplicate_count = merged_count + semantic_merged
+    state.metrics.semantic_merged_count = semantic_merged
     save_run_state(state, run_path.parent)
     return state
