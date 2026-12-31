@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+members.yaml
+runs/
+eval/ground_truth/*.json
+!eval/ground_truth/sample_book.json
+docs/
+tests/

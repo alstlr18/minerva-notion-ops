@@ -271,6 +271,105 @@
       padding: 0 2px;
     }
 
+    /* Compact Drag-and-Drop Upload Zone */
+    .dropzone {
+      border: 1.5px dashed var(--hairline-strong);
+      border-radius: 6px;
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.55);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--forest);
+      background: var(--forest-soft);
+      color: var(--forest);
+    }
+    .dropzone-sub {
+      display: block;
+      font-size: 10.5px;
+      color: var(--ink-faint);
+      margin-top: 2px;
+    }
+
+    /* Quiet Public Demo Notice */
+    .demo-notice {
+      display: none;
+      margin-bottom: 18px;
+      padding: 9px 13px;
+      border-radius: 6px;
+      background: var(--forest-soft);
+      border: 1px solid var(--forest-border);
+      color: var(--forest);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .demo-notice.show { display: block; }
+
+    /* Inline Image Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 20, 17, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-card {
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      max-width: 90vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .lightbox-bar {
+      padding: 10px 14px;
+      background: var(--sidebar-bg);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12.5px;
+    }
+    .lightbox-title {
+      font-weight: 600;
+      color: var(--ink-strong);
+      font-family: var(--mono);
+    }
+    .lightbox-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lightbox-body {
+      padding: 14px;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ece8df;
+    }
+    .lightbox-body img {
+      max-width: 82vw;
+      max-height: 76vh;
+      object-fit: contain;
+      border-radius: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    }
+
     .btn-primary {
       width: 100%;
       height: 34px;
@@ -854,7 +953,12 @@
           <div class="nav-list" id="folder-list"></div>
 
           <div class="extract-box">
-            <input type="text" class="mini-input" id="book-title-input" placeholder="도서명 입력" />
+            <input type="text" class="mini-input" id="book-title-input" placeholder="도서명 입력 (새 업로드 폴더명)" />
+            <div class="dropzone" id="upload-dropzone" role="button" tabindex="0">
+              <span id="dropzone-label">독후감 이미지 끌어다 놓기</span>
+              <span class="dropzone-sub" id="dropzone-sub">또는 클릭해 다중 선택 (jpg · png · jpeg)</span>
+              <input type="file" id="upload-file-input" multiple accept=".jpg,.jpeg,.png,.webp" style="display:none;" />
+            </div>
             <div class="mode-switch" id="mode-switch">
               <button type="button" class="mode-btn active" data-mode="v2_guardrail">정밀 검수</button>
               <button type="button" class="mode-btn" data-mode="v1_baseline">기본 추출</button>
@@ -884,6 +988,9 @@
     <!-- CENTER WARM-EDITORIAL DOCUMENT CANVAS -->
     <main class="canvas">
       <article class="doc-page">
+        <div class="demo-notice" id="demo-notice">
+          <strong>공개 라이브 데모 모드</strong> — 부원 개인정보 보호와 API 오남용 방지를 위해 실제 추출·노션 발행은 로컬 실행 전용으로 잠겨 있습니다. 아래 문서 편집, 우측 가드레일 격리 복구, <code>Dry-Run 검증</code>과 좌측 파일명 규칙 테스트를 자유롭게 체험해 보세요.
+        </div>
         <div class="masthead">
           <div class="bookplate" aria-hidden="true">
             <span class="bookplate-char" id="bookplate-char">M</span>
@@ -945,7 +1052,7 @@
             <span>로컬 이미지 자동 업로드 (File Upload API)</span>
           </label>
           <div class="action-row">
-            <button type="button" class="btn-ghost" id="btn-save">변경 저장</button>
+            <button type="button" class="btn-ghost" id="btn-save" title="단축키: Ctrl+S">변경 저장</button>
             <button type="button" class="btn-ghost" id="btn-dryrun">Dry-Run 검증</button>
           </div>
           <button type="button" class="btn-primary" id="btn-publish">
@@ -971,6 +1078,24 @@
     </aside>
   </div>
 
+  <!-- INLINE IMAGE LIGHTBOX MODAL -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="원본 독후감 이미지 미리보기">
+    <div class="lightbox-card">
+      <div class="lightbox-bar">
+        <span class="lightbox-title" id="lightbox-title"></span>
+        <div class="lightbox-controls">
+          <button type="button" class="btn-ghost" id="lb-prev" style="height:26px;padding:0 8px;font-size:11.5px;">‹ 이전</button>
+          <span id="lb-counter" style="font-family:var(--mono);font-size:11.5px;color:var(--ink-muted);">1/1</span>
+          <button type="button" class="btn-ghost" id="lb-next" style="height:26px;padding:0 8px;font-size:11.5px;">다음 ›</button>
+          <button type="button" class="btn-ghost" id="lb-close" style="height:26px;padding:0 9px;font-size:11.5px;">닫기 (Esc)</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" src="" alt="독후감 원본 이미지" />
+      </div>
+    </div>
+  </div>
+
   <script>
     let metaState = null;
     let runState = null;
@@ -978,6 +1103,8 @@
     let selectedFolderName = '';
     let selectedMode = 'v2_guardrail';
     let memberFilter = 'all';
+    let lightboxImages = [];
+    let lightboxIndex = 0;
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -1062,7 +1189,19 @@
         `<span class="foot-ind"><span class="foot-dot ${metaState.has_notion_token ? 'on' : ''}"></span>Notion</span>`,
       ].join('');
 
+      const isDemoOnly = Boolean(metaState.demo_only);
+      document.getElementById('demo-notice').classList.toggle('show', isDemoOnly);
+      if (isDemoOnly) {
+        document.getElementById('dropzone-label').textContent = '파일명 규칙 스캐너 체험';
+        document.getElementById('dropzone-sub').textContent = '이미지 끌어놓기 (서버 미저장 · 파싱만 테스트)';
+        document.getElementById('btn-extract').disabled = true;
+        document.getElementById('btn-publish').disabled = true;
+        document.getElementById('btn-extract').title = '공개 데모 모드에서는 로컬 실행 전용입니다';
+        document.getElementById('btn-publish').title = '공개 데모 모드에서는 Dry-Run 검증만 지원합니다';
+      }
+
       renderFolderList(metaState.folders || []);
+      if (isDemoOnly) document.getElementById('btn-extract').disabled = true;
       const targetId = preferredRunId || metaState.default_run_id;
       renderRunList(metaState.runs || [], targetId);
       if (targetId) {
@@ -1134,13 +1273,13 @@
         const guestHtml = sub.is_roster_member ? '' : `<span class="guest-tag">신규 감지</span>`;
         const countMeta = hasImages ? `${sub.images.length}장` : '빈 토글';
 
-        const imgsHtml = sub.images.map(img => {
+        const imgsHtml = sub.images.map((img, imgIdx) => {
           const url = `/api/image?member=${encodeURIComponent(sub.member_name)}&filename=${encodeURIComponent(img.filename)}&run_id=${encodeURIComponent(currentRunId || '')}`;
           const safeFile = escapeHtml(img.filename);
           if (currentRunId === 'demo_sample') {
             return `<span class="img-chip plain">${safeFile}</span>`;
           }
-          return `<a class="img-chip" href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${safeFile}" />${safeFile}</a>`;
+          return `<button type="button" class="img-chip img-preview-trigger" data-member="${safeMember}" data-img-idx="${imgIdx}"><img src="${url}" alt="${safeFile}" />${safeFile}</button>`;
         }).join('');
 
         const topicsText = escapeHtml((sub.discussion_topics || []).join('\n'));
@@ -1175,6 +1314,16 @@
         `;
 
         row.querySelector('.tri-btn').onclick = () => row.classList.toggle('collapsed');
+        row.querySelectorAll('.img-preview-trigger').forEach(btn => {
+          btn.onclick = () => {
+            const idxNum = Number(btn.dataset.imgIdx || 0);
+            const list = sub.images.map(i => ({
+              title: `${sub.member_name} · ${i.filename}`,
+              url: `/api/image?member=${encodeURIComponent(sub.member_name)}&filename=${encodeURIComponent(i.filename)}&run_id=${encodeURIComponent(currentRunId || '')}`,
+            }));
+            openLightbox(list, idxNum);
+          };
+        });
         container.appendChild(row);
       });
     }
@@ -1374,6 +1523,119 @@
         memberFilter = btn.dataset.filter;
         renderMembers();
       };
+    });
+
+    function openLightbox(images, startIndex = 0) {
+      if (!images.length) return;
+      lightboxImages = images;
+      lightboxIndex = Math.max(0, Math.min(startIndex, images.length - 1));
+      renderLightbox();
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    function renderLightbox() {
+      const cur = lightboxImages[lightboxIndex];
+      if (!cur) return;
+      document.getElementById('lightbox-title').textContent = cur.title;
+      document.getElementById('lightbox-img').src = cur.url;
+      document.getElementById('lb-counter').textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+      document.getElementById('lb-prev').disabled = lightboxIndex <= 0;
+      document.getElementById('lb-next').disabled = lightboxIndex >= lightboxImages.length - 1;
+    }
+
+    document.getElementById('lb-prev').onclick = () => {
+      if (lightboxIndex > 0) { lightboxIndex -= 1; renderLightbox(); }
+    };
+    document.getElementById('lb-next').onclick = () => {
+      if (lightboxIndex < lightboxImages.length - 1) { lightboxIndex += 1; renderLightbox(); }
+    };
+    document.getElementById('lb-close').onclick = closeLightbox;
+    document.getElementById('lightbox').onclick = (e) => {
+      if (e.target.id === 'lightbox') closeLightbox();
+    };
+
+    async function handleFilesSelected(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      if (metaState && metaState.demo_only) {
+        const res = await fetch('/api/demo/scan-names', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filenames: files.map(f => f.name) }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setStatus(data.detail || '스캔 오류', 'err');
+          return;
+        }
+        const summary = data.parsed.map(p => `${p.member}#${p.page}`).join(', ');
+        setStatus(`[파일명 규칙 테스트] 매칭 ${data.parsed.length}건 (${summary || '없음'}) · 미매칭 ${data.unmatched.length}건`, 'ok');
+        return;
+      }
+
+      const folderName = document.getElementById('book-title-input').value.trim() || selectedFolderName;
+      if (!folderName) {
+        setStatus('먼저 위 입력칸에 도서명(폴더명)을 입력해 주세요.', 'err');
+        return;
+      }
+      const formData = new FormData();
+      formData.append('folder_name', folderName);
+      files.forEach(f => formData.append('files', f));
+
+      setStatus(`《${folderName}》 폴더에 이미지 ${files.length}장 업로드 중...`, 'info');
+      try {
+        const res = await fetch('/api/upload-folder', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || '업로드 실패');
+        selectedFolderName = data.folder_name;
+        await loadMeta(currentRunId);
+        selectFolder(data.folder_name);
+        const guestTxt = data.guest_members.length ? ` · 게스트 ${data.guest_members.length}명` : '';
+        setStatus(`업로드 완료: ${data.saved_count}장 저장 · ${data.submitted_members}명 매칭${guestTxt}`, 'ok');
+      } catch (e) {
+        setStatus(`업로드 오류: ${e.message}`, 'err');
+      }
+    }
+
+    const dropzone = document.getElementById('upload-dropzone');
+    const fileInput = document.getElementById('upload-file-input');
+    dropzone.onclick = () => fileInput.click();
+    dropzone.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    };
+    fileInput.onchange = (e) => {
+      handleFilesSelected(e.target.files);
+      e.target.value = '';
+    };
+    dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add('dragover'); };
+    dropzone.ondragleave = () => dropzone.classList.remove('dragover');
+    dropzone.ondrop = (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      handleFilesSelected(e.dataTransfer.files);
+    };
+
+    document.addEventListener('keydown', (e) => {
+      const lbOpen = document.getElementById('lightbox').classList.contains('open');
+      if (e.key === 'Escape' && lbOpen) {
+        closeLightbox();
+        return;
+      }
+      if (lbOpen && e.key === 'ArrowLeft' && lightboxIndex > 0) {
+        lightboxIndex -= 1; renderLightbox(); return;
+      }
+      if (lbOpen && e.key === 'ArrowRight' && lightboxIndex < lightboxImages.length - 1) {
+        lightboxIndex += 1; renderLightbox(); return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveChanges().catch(err => setStatus(err.message, 'err'));
+      }
     });
 
     document.getElementById('btn-refresh-folders').onclick = async () => {

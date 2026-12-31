@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: minerva-notion-ops-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: DEMO_ONLY
+        value: "true"

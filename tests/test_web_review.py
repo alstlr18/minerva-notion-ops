@@ -125,3 +125,93 @@ def test_console_demo_mode_and_extract_path_traversal_blocked(tmp_path: Path) ->
         json={"folder_name": "../../outside", "book_title": "evil", "mode": "v2_guardrail"},
     )
     assert res_trav.status_code == 403
+
+
+def test_upload_folder_and_path_traversal_guard(tmp_path: Path) -> None:
+    from minerva_ops.config import Settings
+    from minerva_ops.web_review import create_console_app
+
+    cfg = Settings(
+        ESSAYS_ROOT_DIR=tmp_path / "essays",
+        runs_dir=tmp_path / "runs",
+    )
+    client = TestClient(create_console_app(settings=cfg))
+
+    # Valid multi-image upload
+    res_ok = client.post(
+        "/api/upload-folder",
+        data={"folder_name": "테스트도서"},
+        files=[
+            ("files", ("회원01_1.png", b"\x89PNG\r\n\x1a\nfake1", "image/png")),
+            ("files", ("회원01_2.jpg", b"\xff\xd8\xff\xe0fake2", "image/jpeg")),
+            ("files", ("ignore.txt", b"not an image", "text/plain")),
+        ],
+    )
+    assert res_ok.status_code == 200
+    body = res_ok.json()
+    assert body["folder_name"] == "테스트도서"
+    assert body["saved_count"] == 2
+    assert body["rejected_files"] == ["ignore.txt"]
+    assert (tmp_path / "essays" / "테스트도서" / "회원01_1.png").exists()
+
+    # Path traversal folder name blocked with 403
+    res_bad = client.post(
+        "/api/upload-folder",
+        data={"folder_name": "../escape"},
+        files=[("files", ("a.png", b"\x89PNG", "image/png"))],
+    )
+    assert res_bad.status_code == 403
+
+
+def test_demo_only_mode_blocks_writes_and_allows_safe_sandbox(tmp_path: Path) -> None:
+    from minerva_ops.config import Settings
+    from minerva_ops.web_review import create_console_app
+
+    cfg = Settings(
+        DEMO_ONLY=True,
+        ESSAYS_ROOT_DIR=tmp_path,
+        runs_dir=tmp_path / "runs",
+    )
+    client = TestClient(create_console_app(settings=cfg))
+
+    # Healthcheck & meta
+    assert client.get("/healthz").json() == {"status": "ok", "demo_only": True}
+    meta = client.get("/api/meta").json()
+    assert meta["demo_only"] is True
+    assert meta["folders"] == []
+    assert meta["has_gemini_key"] is False
+    assert meta["has_notion_token"] is False
+
+    # External API & disk writes strictly blocked with 403
+    assert client.post("/api/extract", json={"folder_name": "x", "book_title": "x"}).status_code == 403
+    assert (
+        client.post(
+            "/api/upload-folder",
+            data={"folder_name": "book"},
+            files=[("files", ("a.png", b"\x89PNG", "image/png"))],
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/api/run/publish",
+            json={"run_id": "demo_sample", "page_id_or_url": f"https://app.notion.com/p/{DUMMY_PAGE_HEX}", "dry_run": False},
+        ).status_code
+        == 403
+    )
+
+    # Dry-Run & in-memory filename scanner sandbox work cleanly
+    res_dry = client.post(
+        "/api/run/publish",
+        json={"run_id": "demo_sample", "page_id_or_url": f"https://app.notion.com/p/{DUMMY_PAGE_HEX}", "dry_run": True},
+    )
+    assert res_dry.status_code == 200
+    assert res_dry.json()["dry_run"] is True
+
+    res_scan = client.post(
+        "/api/demo/scan-names",
+        json={"filenames": ["김철수 2.jpg", "김철수1.jpg", "readme.txt"]},
+    )
+    assert res_scan.status_code == 200
+    assert len(res_scan.json()["parsed"]) == 2
+    assert res_scan.json()["unmatched"] == ["readme.txt"]

@@ -44,6 +44,7 @@ class Settings(BaseSettings):
         default=Path("./data/essays"),
         alias="ESSAYS_ROOT_DIR",
     )
+    demo_only: bool = Field(default=False, alias="DEMO_ONLY")
     members_file: Path = Field(default=PROJECT_ROOT / "members.yaml")
     runs_dir: Path = Field(default=PROJECT_ROOT / "runs")
 

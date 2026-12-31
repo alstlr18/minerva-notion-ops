@@ -89,7 +89,8 @@ copy .env.example .env
 copy members.example.yaml members.yaml
 ```
 
-- **비개발자 후임자용 원클릭 실행**: 폴더의 `run_minerva_ops.bat`를 더블클릭하면 로컬 웹 콘솔(`http://127.0.0.1:8000`)이 자동으로 열립니다. 키나 실제 데이터가 없어도 `[비식별 데모]`로 검수 화면과 `Dry-Run`을 바로 확인할 수 있습니다.
+- **비개발자 후임자용 원클릭 실행**: 폴더의 `run_minerva_ops.bat`를 더블클릭하면 로컬 웹 콘솔(`http://127.0.0.1:8000`)이 자동으로 열립니다. 좌측에 독후감 이미지를 **드래그앤드롭으로 바로 업로드**하거나 기존 폴더를 선택해 추출·30초 검수(인라인 이미지 확대 모달, `Ctrl+S` 저장)·노션 반영까지 끝낼 수 있습니다.
+- **공개 라이브 데모 배포 (`DEMO_ONLY=true`)**: 포함된 `Dockerfile`과 `render.yaml`을 Render Blueprint로 연결하면 **API 키 0개 · 비용 0원 · 개인정보 노출 0건** 상태로 비식별 데모 콘솔(`Dry-Run 검증`, 가드레일 격리 복구, 파일명 규칙 스캐너 체험)을 바로 배포할 수 있습니다. (실제 추출과 노션 발행은 프라이버시 보호를 위해 로컬 실행 전용으로 잠깁니다.)
 - **CLI 실행**:
   ```powershell
   .\.venv\Scripts\minerva-ops.exe console-ui --open
