@@ -134,7 +134,7 @@
       "status": "approved",
       "quarantine_reason": null,
       "merged_variants": [
-        "“수심을 재어볼 수고도 하지 않고 호수에 바닥이 없다고 오랫동안 믿는다는 사실은 놀라운 일이다.”"
+        "[의미 유사도 0.93] “수심을 재어볼 수고도 하지 않고 호수에 바닥이 없다고 오랫동안 믿는다는 사실은 놀라운 일이다.”"
       ],
       "selected": true
     },
@@ -172,7 +172,7 @@
       "confidence": 0.94,
       "reason": "외부 작품(셜록 홈즈) 대사 인용",
       "status": "quarantined",
-      "quarantine_reason": "외부 작품/타인 발언 인용 (외부 작품(셜록 홈즈) 대사 인용)",
+      "quarantine_reason": "외부 작품 인용 · 셜록 홈즈 대사",
       "merged_variants": [],
       "selected": false
     },
@@ -184,7 +184,7 @@
       "confidence": 0.91,
       "reason": "작성자가 독후감 구성상 붙인 소제목",
       "status": "quarantined",
-      "quarantine_reason": "독후감 소제목/자체 질문 (작성자가 독후감 구성상 붙인 소제목)",
+      "quarantine_reason": "독후감 소제목 · 작성자 자체 질문",
       "merged_variants": [],
       "selected": false
     },
@@ -216,6 +216,7 @@
     "approved_quote_count": 3,
     "quarantined_quote_count": 3,
     "merged_duplicate_count": 2,
+    "semantic_merged_count": 1,
     "publish_seconds": 16.4,
     "uploaded_images": 6,
     "failed_uploads": 0
