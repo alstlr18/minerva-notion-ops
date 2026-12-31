@@ -106,6 +106,7 @@ class RunMetrics(BaseModel):
     approved_quote_count: int = 0
     quarantined_quote_count: int = 0
     merged_duplicate_count: int = 0
+    semantic_merged_count: int = 0
     publish_seconds: Optional[float] = None
     uploaded_images: int = 0
     failed_uploads: int = 0

@@ -28,6 +28,14 @@ class Settings(BaseSettings):
         default="gemini-3.5-flash,gemini-3.6-flash",
         alias="GEMINI_FALLBACK_MODELS",
     )
+    gemini_embedding_model: str = Field(
+        default="gemini-embedding-001",
+        alias="GEMINI_EMBEDDING_MODEL",
+    )
+    semantic_dedup_threshold: float = Field(
+        default=0.91,
+        alias="SEMANTIC_DEDUP_THRESHOLD",
+    )
 
     notion_token: str = Field(default="", alias="NOTION_TOKEN")
     notion_api_version: str = Field(default="2022-06-28", alias="NOTION_API_VERSION")

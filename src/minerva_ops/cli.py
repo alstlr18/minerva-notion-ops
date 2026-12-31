@@ -62,6 +62,9 @@ def extract(
         "v2_guardrail", "--mode", help="추출 모드: v2_guardrail 또는 v1_baseline"
     ),
     no_cache: bool = typer.Option(False, "--no-cache", help="로컬 추출 캐시 무시"),
+    semantic_dedup: bool = typer.Option(
+        True, "--semantic-dedup/--no-semantic-dedup", help="임베딩 코사인 유사도 기반 번역본 중복 병합 사용"
+    ),
     page: Optional[str] = typer.Option(None, "--page", help="대상 Notion 페이지 URL 또는 ID"),
     toggle: Optional[str] = typer.Option(None, "--toggle", help="대상 하위 토글명 (예: 2차 토론)"),
 ) -> None:
@@ -76,13 +79,15 @@ def extract(
         use_cache=not no_cache,
         target_page_id=page,
         target_toggle_title=toggle,
+        semantic_dedup=semantic_dedup,
     )
     m = state.metrics
     console.print(f"[green]추출 완료![/green] 저장 경로: {saved_path}")
     console.print(
         f"이미지 {m.total_images}장 ({m.submitted_members}명) | 소요 {m.extraction_seconds}s | "
         f"승인 인용구 {m.approved_quote_count}건 | 자동 격리 {m.quarantined_quote_count}건 | "
-        f"중복 병합 {m.merged_duplicate_count}건 | 추정 비용 ${m.estimated_cost_usd:.4f}"
+        f"중복 병합 {m.merged_duplicate_count}건 (의미 병합 {m.semantic_merged_count}건) | "
+        f"추정 비용 ${m.estimated_cost_usd:.4f}"
     )
     console.print(f"다음 단계 (30초 검수 UI): [bold]minerva-ops review \"{saved_path}\"[/bold]")
 
@@ -91,14 +96,25 @@ def extract(
 def replay(
     run_file: Path = typer.Argument(..., help="저장된 Run JSON 파일 경로"),
     mode: Optional[ExtractionMode] = typer.Option(None, "--mode", help="재적용할 모드"),
+    semantic_dedup: bool = typer.Option(
+        False, "--semantic-dedup", help="임베딩 코사인 유사도 기반 번역본 중복 병합 함께 실행"
+    ),
+    threshold: Optional[float] = typer.Option(
+        None, "--threshold", help="의미 중복 병합 코사인 유사도 임계값 (기본 0.91)"
+    ),
 ) -> None:
-    """오프라인 Replay: API 호출 0회로 가드레일·중복 병합 로직만 재실행합니다."""
-    state = replay_postprocess(run_file, mode=mode)
+    """Replay: Vision API 재호출 없이 가드레일·문자열/임베딩 중복 병합 로직만 재실행합니다."""
+    state = replay_postprocess(
+        run_file,
+        mode=mode,
+        semantic_dedup=semantic_dedup,
+        semantic_threshold=threshold,
+    )
     m = state.metrics
     console.print(
-        f"[green]Replay 완료[/green] (mode={state.mode}): "
+        f"[green]Replay 완료[/green] (mode={state.mode}, semantic={semantic_dedup}): "
         f"승인 {m.approved_quote_count}건 | 자동 격리 {m.quarantined_quote_count}건 | "
-        f"중복 병합 {m.merged_duplicate_count}건"
+        f"중복 병합 {m.merged_duplicate_count}건 (의미 병합 {m.semantic_merged_count}건)"
     )
 
 
